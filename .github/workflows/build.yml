@@ -19,8 +19,40 @@ jobs:
       - name: Arrange files
         run: |
           mkdir -p app/src/main/java/com/example/gametrans
-          mv -f Config.kt MainActivity.kt OverlayService.kt app/src/main/java/com/example/gametrans/ 2>/dev/null || true
-          mv -f AndroidManifest.xml app/src/main/ 2>/dev/null || true
+          for f in Config.kt MainActivity.kt OverlayService.kt; do
+            p=$(find . -name "$f" -not -path "./app/*" | head -1)
+            if [ -n "$p" ]; then mv "$p" app/src/main/java/com/example/gametrans/; fi
+          done
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:label="Game Translator"
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".OverlayService"
+                      android:exported="false"
+                      android:foregroundServiceType="mediaProjection" />
+              </application>
+          </manifest>
+          EOF
           cat > settings.gradle.kts <<'EOF'
           pluginManagement {
               repositories {
@@ -84,6 +116,7 @@ jobs:
               implementation("com.google.mlkit:translate:17.0.3")
           }
           EOF
+          ls -R app
 
       - uses: gradle/actions/setup-gradle@v4
         with:
